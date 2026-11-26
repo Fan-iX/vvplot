@@ -10,17 +10,7 @@ import { getComponent } from '#src/core/registry/component.js'
 import { createRangeStore } from '#src/core/range.js'
 defineOptions({ inheritAttrs: false })
 
-import VVAxis from './Axis.vue'
-import VVAxisX from './AxisX.vue'
-import VVAxisY from './AxisY.vue'
-import VVAxisBreak from './AxisBreak.vue'
-import VVAction from './Action.vue'
-import VVSelection from './Selection.vue'
-import VVGeom from './Geom.vue'
-import VVLegend from './Legend.vue'
-import VVGuide from './Guide.vue'
-const components = { VVAxis, VVAxisX, VVAxisY, VVAxisBreak, VVAction, VVSelection, VVGeom, VVLegend, VVGuide }
-
+import * as components from '#src/components/index.js'
 import CorePlot from '#src/core/CorePlot.vue'
 
 const opponents = {

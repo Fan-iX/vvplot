@@ -1,6 +1,6 @@
 <script>
 export default {
     $_type: 'selection',
-    $_props: {}
+    $_props: {},
 }
 </script>
