@@ -2,7 +2,8 @@
 defineOptions({ inheritAttrs: false })
 import { ref, computed, watch, inject, useTemplateRef, useId } from 'vue'
 import { GPlot, GAxis } from './plot.js'
-import { unique, oob_squish_any, oob_squish_infinite, plus } from '#src/js/utils.js'
+import { unique, oob_squish_any, oob_squish_infinite, plus, EnumElement, categorize } from '#src/js/utils.js'
+import vvbreak from '#src/js/break.js'
 import { dropNull, pointerEvents, emitEvent } from '#src/core/utils.js'
 import { reactiveComputed, useResizeObserver } from '@vueuse/core'
 import CoreAxis from './axis/CoreAxis.vue'
@@ -25,6 +26,7 @@ const {
     expandMult: Object, coordLevels: Object,
     levels: Object, scales: Object,
     axes: { type: Array, default: () => [] },
+    legends: Object,
     theme: Object,
     render: String, clip: Boolean, dpi: Number,
     action: { type: Array, default: () => [] },
@@ -692,6 +694,66 @@ const axes = computed(() => {
         }
     })
 })
+const legend = computed(() => {
+    return props.legends?.[0]
+})
+
+const guideGroups = computed(() => {
+    let entries = []
+    for (let [scale, appearance] of gplot.value.scales) {
+        if (scale.legend === false) continue
+        if (scale.limits?.min == scale.limits?.max) continue
+
+        let type = scale.guide
+        if (!scale.level && ['color', 'fill', 'alpha'].includes(scale.aesthetics)) {
+            type ??= 'gradientbar'
+        }
+        type ??= 'legendkey'
+        if (type === 'none' || typeof type !== 'string') continue
+
+        let breaks = scale.breaks
+        if (typeof breaks === 'function') breaks = breaks(scale.limits)
+        if (scale.level != null) breaks ??= scale.level.apply(scale.level)
+        breaks ??= vvbreak.number({ minor: true })(scale.limits)
+        breaks = Array.isArray(breaks) ? Array.from(breaks) : []
+
+        entries.push({ key: scale.key, type, breaks, scale, appearance })
+    }
+
+    let cate = categorize(
+        entries.map(({ type, breaks, key }) => ({ type, breaks, key })),
+        (a, b) => {
+            if (a instanceof EnumElement && b instanceof EnumElement)
+                return a.label === b.label && a.value === b.value
+            if (a instanceof EnumElement || b instanceof EnumElement)
+                return false
+        }
+    )
+
+    let usedKeys = new Set(), suffix = 0
+    return Array.from(
+        Map.groupBy(entries, (_, i) => cate[i]),
+        ([idx, sources]) => {
+            let { key, type, breaks } = cate.categories[idx]
+            let title = sources.find(s => s.scale.title != null)?.scale.title
+                ?? sources.find(s => s.scale._title != null)?.scale._title
+            if (key != null) {
+                let $key = key, suffix = 1
+                while (usedKeys.has(key)) key = `${$key}#${++suffix}`
+                if (key !== $key)
+                    console.warn(`[vvplot] Guide key "${$key}" is used by incompatible guides; split "${key}" instead.`)
+            } else {
+                do { key = `_guide_${++suffix}` } while (usedKeys.has(key))
+            }
+            usedKeys.add(key)
+            return {
+                key, type, title, breaks, theme: theme.guide,
+                sources: sources.map(({ scale, appearance }) => ({ scale, appearance })),
+            }
+        }
+    )
+})
+
 </script>
 <template>
     <svg ref="svg" width="100%" height="100%" v-on="svgVOn" v-bind="$attrs" style="touch-action: none;">
@@ -736,7 +798,7 @@ const axes = computed(() => {
             :activeTransform="activeTransform"></slot>
         <foreignObject v-if="props.legendTeleport">
             <Teleport defer :to="props.legendTeleport">
-                <CoreLegend ref="legend" :scales="gplot?.scales" :theme="theme.legend" />
+                <CoreLegend ref="legend" v-bind="legend" :guide-groups="guideGroups" />
             </Teleport>
         </foreignObject>
     </svg>

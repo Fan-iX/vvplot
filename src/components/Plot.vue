@@ -17,7 +17,9 @@ import VVAxisBreak from './AxisBreak.vue'
 import VVAction from './Action.vue'
 import VVSelection from './Selection.vue'
 import VVGeom from './Geom.vue'
-const components = { VVAxis, VVAxisX, VVAxisY, VVAxisBreak, VVAction, VVSelection, VVGeom }
+import VVLegend from './Legend.vue'
+import VVGuide from './Guide.vue'
+const components = { VVAxis, VVAxisX, VVAxisY, VVAxisBreak, VVAction, VVSelection, VVGeom, VVLegend, VVGuide }
 
 import CorePlot from '#src/core/CorePlot.vue'
 
@@ -93,6 +95,7 @@ const vnodes = reactive({
     layer: {},
     action: {},
     selection: {},
+    legend: {},
     dom: {},
 })
 for (let key in $slots) {
@@ -121,6 +124,7 @@ const vlayer = computed(() => Object.values(vnodes.layer).flat())
 const vaxis = computed(() => Object.values(vnodes.axis).flat())
 const vaction = computed(() => Object.values(vnodes.action).flat())
 const vselection = computed(() => Object.values(vnodes.selection).flat())
+const vlegend = computed(() => Object.values(vnodes.legend).flat())
 const vdom = computed(() => Object.keys(vnodes.dom).flatMap(k => k == 'panel' ? [] : vnodes.dom[k]))
 const vdom_svg = computed(() => vdom.value.filter(v => isSVGTag(v.type)))
 const vdom_etc = computed(() => vdom.value.filter(v => !isSVGTag(v.type)))
@@ -146,6 +150,25 @@ const theme = computed(() => {
     let themes = [theme_base, theme_default].concat($theme ?? [])
     return themeBuild(themePreprocess(themeMerge(...themes), flip))
 }, { deep: true })
+
+const legends = computed(() => {
+    return vlegend.value.map(c => {
+        let { theme: $$theme = [], key, teleport, ...etc } = { key: c.key, ...c.type.$_props, ...c.props }
+        let guides = Object.values(c.children ?? {})
+            .filter(s => s instanceof Function)
+            .flatMap(s => s())
+            .filter(c => c.type?.$_type === 'guide')
+            .map(c => ({ key: c.key, ...c.type.$_props, ...c.props }))
+            .map(({ theme: $$theme = [], ...etc }) => ({
+                theme: Object.assign({}, ...[theme.value?.guide].concat($$theme)),
+                ...etc
+            }))
+        return {
+            key, teleport, guides,
+            theme: Object.assign({}, ...[theme.value?.legend].concat($$theme)),
+        }
+    })
+})
 
 const primaryAxis = reactiveComputed(() => {
     let allAxes = vaxis.value.map(c => ({ ...c.type.$_props, ...c.props }))
@@ -566,7 +589,8 @@ defineExpose({
     get svg() { return plotRef.value.svg },
     serialize(options) { return serializeSVG(plotRef.value.svg, options) },
     async export(options) { return exportSVG(plotRef.value.svg, options) },
-    serializeLegend(options) { return plotRef.value.legend.serialize(options) },
+    serializeLegend(options) { return plotRef.value.legend?.serialize(options) ?? null },
+    exportLegend(options) { return plotRef.value.legend?.export(options) ?? null },
     ...$vvplot,
 })
 </script>
@@ -577,7 +601,7 @@ defineExpose({
             :coord-levels="coordLevels" :levels="levels" :scales="$scales" :axes="axes" :theme="theme"
             :selections="selections" v-model:transition="transition" v-bind="vBind.plot"
             v-model:selection-preview="selectionPreview" v-model:selection-preview-theme="selectionPreviewTheme"
-            :action="action" :clip="clip" :render="render" :dpi="dpi ?? 96 * pixelRatio"
+            :action="action" :clip="clip" :render="render" :dpi="dpi ?? 96 * pixelRatio" :legends="legends"
             :legendTeleport="legendTeleport" @select="(d, e) => emit('select', d, e)">
             <component v-for="c in vdom_svg" :is="c" />
             <template #[slot]="ctx" v-for="slot in overlays">

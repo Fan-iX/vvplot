@@ -40,6 +40,8 @@ export const theme_base = {
     },
     legend: {
         spacing: 4,
+    },
+    guide: {
         title_size: 18,
         label_size: 16,
         key_size: 10,
@@ -213,7 +215,8 @@ export function themeBuild(theme) {
             background: theme?.plot?.background
         },
         selection: theme?.selection ?? {},
-        legend: theme?.legend ?? {}
+        legend: theme?.legend ?? {},
+        guide: theme?.guide ?? {}
     }
 }
 
