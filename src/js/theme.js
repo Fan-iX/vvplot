@@ -45,6 +45,7 @@ export const theme_base = {
         title_size: 18,
         label_size: 16,
         key_size: 10,
+        bin_size: 3,
         key_spacing: 10,
     },
     selection: {

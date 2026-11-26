@@ -39,9 +39,11 @@ const vBind = {
             <hr>
             <pre-highlight lang="html">{{templates[2] = `<VVPlot :data="UCBAdmissions">
     <VVGeomTile :x="d => d.Gender + '_' + d.Admit" :y="d => d.Dept" :fill="d => d.Freq" :width="0.8" :height="0.8" :alpha="0.4"
-        :scales="{ fill: vvscale.color.gradient2({ midpoint: null, limits: [0, 500], breaks: [0, 250, 500] }) }" />
+        :scales="{ fill: vvscale.color.gradient2({ midpoint: null, limits: [0, 500], key: 'rect-fill' }) }" />
     <VVGeomText :x="d => d.Gender + '_' + d.Admit" :y="d => d.Dept" :color="d => d.Freq" :label="d => d.Freq" />
-    <VVLegend teleport="#legend-2" />
+    <VVLegend teleport="#legend-2">
+        <VVGuide key="rect-fill" title="Frequency" :breaks="[0, 250, 500]" :bins="50" />
+    </VVLegend>
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[2], props: Object.keys(vBind) }" v-bind="vBind" />

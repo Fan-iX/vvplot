@@ -15,10 +15,9 @@ const groups = computed(() => {
     if (!guides?.length) return guideGroups
     let gmap = new Map(guideGroups.map(group => [group.key, group]))
     return guides.filter(({ key }) => key != null && gmap.has(key))
-        .map(g => {
-            let { theme: $theme, title: $title, ...etc } = gmap.get(g.key)
-            let { theme, title = $title } = g
-            return Object.assign(etc, { theme, title })
+        .map(({ key, theme: $$theme, title: $$title, ...guide }) => {
+            let { theme: $theme, title: $title, ...etc } = gmap.get(key)
+            return { theme: $$theme ?? $theme, title: $$title ?? $title, ...etc, ...guide, }
         })
 })
 
