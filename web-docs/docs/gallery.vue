@@ -37,55 +37,50 @@ const vBind = {
                 <div id="legend-1"></div>
             </div>
             <hr>
-            <pre-highlight lang="html">{{templates[2] = `<VVPlot :data="UCBAdmissions" legend-teleport="#legend-2">
+            <pre-highlight lang="html">{{templates[2] = `<VVPlot :data="UCBAdmissions">
     <VVGeomTile :x="d => d.Gender + '_' + d.Admit" :y="d => d.Dept" :fill="d => d.Freq" :width="0.8" :height="0.8" :alpha="0.4"
         :scales="{ fill: vvscale.color.gradient2({ midpoint: null, limits: [0, 500], breaks: [0, 250, 500] }) }" />
     <VVGeomText :x="d => d.Gender + '_' + d.Admit" :y="d => d.Dept" :color="d => d.Freq" :label="d => d.Freq" />
+    <VVLegend teleport="#legend-2" />
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[2], props: Object.keys(vBind) }" v-bind="vBind" />
                 <div id="legend-2"></div>
             </div>
             <hr>
-            <pre-highlight lang="html">{{templates[3] = `<VVPlot :data="economics" legend-teleport="#legend-3">
+            <pre-highlight lang="html">{{templates[3] = `<VVPlot :data="economics">
     <VVAxisX title="unemployment rate" />
     <VVAxisY title="personal savings rate" />
     <VVGeomPath :x="d => d.unemploy / d.pop" :y="d => d.psavert"
         :color="(d, i) => i" :linewidth="d => d.pop" linetype="22"
         :scales="{ color: vvscale.color.hue({ guide: 'legendkey' }) }" />
+    <VVLegend teleport="#legend-3" />
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[3], props: Object.keys(vBind) }" v-bind="vBind" />
                 <div id="legend-3"></div>
             </div>
             <hr>
-            <pre-highlight lang="html">{{templates[4] = `<VVPlot :data="letters" legend-teleport="#legend-4">
-    <VVAxisY :min="0" :expand-mult="0" />
-    <VVGeomBar :x="d => d" :fill="d => d"
-        :scales="{ fill: vvscale.fill.custom((v) => ['blue', 'gold'][v % 2]) }" />
-</VVPlot>`}}</pre-highlight>
-            <div class="flex flex-row">
-                <component :is="{ template: templates[4], props: Object.keys(vBind) }" v-bind="vBind" />
-                <div id="legend-4"></div>
-            </div>
-            <hr>
-            <pre-highlight lang="html">{{templates[5] = `<VVPlot :data="iris" legend-teleport="#legend-5">
+            <pre-highlight lang="html">{{templates[5] = `<VVPlot :data="iris">
     <VVGeomHistogram :x="d => d.Petal_Width" :color="d => d.Species" :fill="d => d.Species" 
         :scales="{ color: vvscale.color.hue({ l: 45 }) }" :alpha="0.5" />
     <VVGeomDensity :x="d => d.Petal_Width" :color="d => d.Species" />
+    <VVLegend />
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[5], props: Object.keys(vBind) }" v-bind="vBind" />
-                <div id="legend-5"></div>
             </div>
             <hr>
-            <pre-highlight lang="html">{{templates[6] = `<VVPlot :data="pigments" legend-teleport="#legend-6">
+            <pre-highlight lang="html">{{templates[6] = `<VVPlot :data="pigments">
     <VVGeomLine :x="d => d.wave_length" :y="d => d.molar_extinction" :color="d => d.pigment" :group="d => d.pigment"
         :scales="{ color: vvscale.color.manual({ values: { beta_carotene: 'orangered', chlorophyll_a: 'limegreen', chlorophyll_b: 'royalblue' } }) }" />
+    <VVLegend teleport="#legend-6" />
+    <template #panel>
+        <div id="legend-6" class="absolute top-2 right-2 border bg-white"></div>
+    </template>
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[6], props: Object.keys(vBind) }" v-bind="vBind" />
-                <div id="legend-6"></div>
             </div>
             <hr>
             <pre-highlight lang="html">{{templates[7] = `<VVPlot :data="iris">
@@ -100,7 +95,7 @@ const vBind = {
                 <component :is="{ template: templates[7], props: Object.keys(vBind) }" v-bind="vBind" />
             </div>
             <hr>
-            <pre-highlight lang="html">{{templates[8] = `<VVPlot :data="iris" legend-teleport="#legend-8" flip :clip="false"
+            <pre-highlight lang="html">{{templates[8] = `<VVPlot :data="iris" flip :clip="false"
     @dblclick="$event.$vvplot.resetRange()">
     <VVAxisX position="center" @dblclick.stop="$event.$vvplot.resetRangeX()">
         <VVAction move :nudge="{ shift: true }" :min="-2" :max="10" />
@@ -116,6 +111,7 @@ const vBind = {
     <VVAction nudge shift />
     <VVAction :move="{ button: 'right' }" :xmin="-2" :xmax="10" :ymin="-2" />
     <VVAction :zoom="{ xmin: -5, xmax: 10 }" :ymin="-2" :ymax="10" :min-range-y="4"/>
+    <VVLegend teleport="#legend-8" />
 </VVPlot>`}}</pre-highlight>
             <div class="flex flex-row">
                 <component :is="{ template: templates[8], props: Object.keys(vBind) }" v-bind="vBind" />

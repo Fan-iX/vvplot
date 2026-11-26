@@ -472,7 +472,7 @@ import iris from '../data/iris.json'
                 which follows the <code>flip</code> behavior of the plot.
             </blockquote>
             <h4>Theme properties for legend guides</h4>
-            <p>The <code>legend</code> property sets control the appearance of legend guides</p>
+            <p>The <code>legend</code> and <code>guide</code> property sets control the appearance of legend guides</p>
             <div class="w-full overflow-auto">
                 <table class="w-full doc-demo-table whitespace-nowrap">
                     <thead>
@@ -492,8 +492,9 @@ import iris from '../data/iris.json'
                             <td><code>18</code></td>
                             <td><code>20</code></td>
                             <td rowspan="3">
-                                <VVPlot :data="iris" legend-teleport="#legend-1" class="hidden"
-                                    :theme="{ legend: { title_size: 20, title_color: 'red', title_type: 'markdown' } }">
+                                <VVPlot :data="iris" class="hidden"
+                                    :theme="{ guide: { title_size: 20, title_color: 'red', title_type: 'markdown' } }">
+                                    <VVLegend teleport="#legend-1" />
                                     <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length"
                                         :shape="Object.assign(d => d.Species, { title: 'species' })"
                                         :color="Object.assign(d => d.Petal_Width, { title: '*W*<sub>Petal</sub>' })" />
@@ -520,8 +521,9 @@ import iris from '../data/iris.json'
                             <td><code>16</code></td>
                             <td><code>20</code></td>
                             <td rowspan="3">
-                                <VVPlot :data="iris" class="hidden" legend-teleport="#legend-2"
-                                    :theme="{ legend: { label_size: 20, label_color: 'red', label_type: 'markdown' } }">
+                                <VVPlot :data="iris" class="hidden"
+                                    :theme="{ guide: { label_size: 20, label_color: 'red', label_type: 'markdown' } }">
+                                    <VVLegend teleport="#legend-2" />
                                     <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length"
                                         :shape="Object.assign(d => `*${d.Species}*`, { title: 'species' })"
                                         :color="Object.assign(d => d.Petal_Width, { title: 'Petal Width' })" />
@@ -548,8 +550,8 @@ import iris from '../data/iris.json'
                             <td><code>10</code></td>
                             <td><code>20</code></td>
                             <td>
-                                <VVPlot :data="iris" class="hidden" legend-teleport="#legend-3"
-                                    :theme="{ legend: { key_size: 20 } }">
+                                <VVPlot :data="iris" class="hidden" :theme="{ guide: { key_size: 20 } }">
+                                    <VVLegend teleport="#legend-3" />
                                     <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length"
                                         :shape="Object.assign(d => d.Species, { title: 'species' })" />
                                 </VVPlot>
@@ -562,8 +564,8 @@ import iris from '../data/iris.json'
                             <td><code>10</code></td>
                             <td><code>20</code></td>
                             <td>
-                                <VVPlot :data="iris" class="hidden" legend-teleport="#legend-4"
-                                    :theme="{ legend: { key_spacing: 20, } }">
+                                <VVPlot :data="iris" class="hidden" :theme="{ guide: { key_spacing: 20, } }">
+                                    <VVLegend teleport="#legend-4" />
                                     <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length"
                                         :color="Object.assign(d => d.Petal_Width, { title: 'Petal Width' })" />
                                 </VVPlot>

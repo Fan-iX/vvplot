@@ -39,14 +39,14 @@ const {
     expandAdd: $expandAdd, expandMult: $expandMult, extend: $extend,
     levels: $levels, range: $range, minRange: $minRange, rangePreview: $rangePreview,
     axes: $axes, theme: $theme, action: $action, reverse: $reverse,
-    render, flip, clip, resize, legendTeleport, dpi,
+    render, flip, clip, resize, dpi,
 } = defineProps({
     data: Array, scales: Object, aes: Object,
     expandAdd: Object, expandMult: Object, extend: Object,
     levels: Object, range: Object, minRange: Object, rangePreview: Object,
     axes: [Object, Array], theme: [Object, Array], action: [Object, Array], reverse: Object,
     render: String, flip: Boolean, clip: { type: Boolean, default: true }, resize: null,
-    legendTeleport: null, dpi: Number,
+    dpi: Number,
 })
 const selectionPreview = defineModel('selectionPreview', { default: () => ({}) })
 const selectionPreviewTheme = defineModel('selectionPreviewTheme', { default: () => ({}) })
@@ -153,19 +153,28 @@ const theme = computed(() => {
 
 const legends = computed(() => {
     return vlegend.value.map(c => {
-        let { theme: $$theme = [], key, teleport, ...etc } = { key: c.key, ...c.type.$_props, ...c.props }
+        let { theme: $$theme = [], teleport, key, ...etc } = { key: c.key, ...c.type.$_props, ...c.props }
+        let config = { positionX: "right", positionY: "top", anchorX: undefined, anchorY: undefined }
         let guides = Object.values(c.children ?? {})
             .filter(s => s instanceof Function)
             .flatMap(s => s())
             .filter(c => c.type?.$_type === 'guide')
             .map(c => ({ key: c.key, ...c.type.$_props, ...c.props }))
-            .map(({ theme: $$theme = [], ...etc }) => ({
+            .map(({ theme: $$theme = [], ...$etc }) => ({
                 theme: Object.assign({}, ...[theme.value?.guide].concat($$theme)),
-                ...etc
+                ...$etc
             }))
+        for (let key in etc) {
+            let k = camelize(key)
+            if (k in config) {
+                config[k] = etc[key]
+                continue
+            }
+        }
         return {
-            key, teleport, guides,
+            key, guides, teleport,
             theme: Object.assign({}, ...[theme.value?.legend].concat($$theme)),
+            ...config
         }
     })
 })
@@ -209,11 +218,11 @@ const schema = computed(() => {
     [ layer<geom, stat, renderer, data, aes, attrs, scales, vBind, extendX, extendY, showLegend> ]
 */
 const layers = computed(() => {
-    return vlayer.value.map(layer => {
-        let { geom, stat, renderer, aes, scales, data, key, ...etc } = { ...layer.type.$_props, ...layer.props }
+    return vlayer.value.map(c => {
+        let { geom, stat, renderer, aes, scales, data, key, ...etc } = { ...c.type.$_props, ...c.props }
         if (typeof geom === 'string') renderer ??= geom
-        let argnames = layer.type.$_argnames || []
-        let optnames = layer.type.$_optnames || []
+        let argnames = c.type.$_argnames || []
+        let optnames = c.type.$_optnames || []
         let $$aes = {}, args = {}, attrs = {}, opts = {}, vBind = {}
         let config = { extendX: 0, extendY: 0, showLegend: true }
         for (let key in etc) {
@@ -589,8 +598,8 @@ defineExpose({
     get svg() { return plotRef.value.svg },
     serialize(options) { return serializeSVG(plotRef.value.svg, options) },
     async export(options) { return exportSVG(plotRef.value.svg, options) },
-    serializeLegend(options) { return plotRef.value.legend?.serialize(options) ?? null },
-    exportLegend(options) { return plotRef.value.legend?.export(options) ?? null },
+    serializeLegend(key, options) { return serializeSVG(plotRef.value.getLegendSvg(key), options) },
+    async exportLegend(key, options) { return exportSVG(plotRef.value.getLegendSvg(key), options) },
     ...$vvplot,
 })
 </script>
@@ -602,7 +611,7 @@ defineExpose({
             :selections="selections" v-model:transition="transition" v-bind="vBind.plot"
             v-model:selection-preview="selectionPreview" v-model:selection-preview-theme="selectionPreviewTheme"
             :action="action" :clip="clip" :render="render" :dpi="dpi ?? 96 * pixelRatio" :legends="legends"
-            :legendTeleport="legendTeleport" @select="(d, e) => emit('select', d, e)">
+            @select="(d, e) => emit('select', d, e)">
             <component v-for="c in vdom_svg" :is="c" />
             <template #[slot]="ctx" v-for="slot in overlays">
                 <slot :name="slot" v-bind="ctx"></slot>

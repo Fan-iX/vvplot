@@ -126,13 +126,17 @@ function normalizeSVG(svgElement) {
         foreignClone.parentNode.replaceChild(img, foreignClone)
     }
     for (let node of svgClone.querySelectorAll('.vvplot-interactive,foreignObject')) node.remove()
+    let bbox = svgElement.getBoundingClientRect()
     removeComments(svgClone)
     svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     svgClone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink')
     svgClone.setAttribute('version', '1.1')
     svgClone.removeAttribute('width')
     svgClone.removeAttribute('height')
-    svgClone.setAttribute('viewBox', `0 0 ${svgElement.scrollWidth} ${svgElement.scrollHeight}`)
+    svgClone.removeAttribute('x')
+    svgClone.removeAttribute('y')
+    svgClone.removeAttribute('transform')
+    svgClone.setAttribute('viewBox', `0 0 ${svgElement.scrollWidth || bbox.width} ${svgElement.scrollHeight || bbox.height}`)
     return svgClone
 }
 
@@ -147,8 +151,8 @@ export function serializeSVG(svgElement, { unit = 'mm' } = {}) {
     if (!(svgElement instanceof SVGElement)) return null
     let svg = normalizeSVG(svgElement)
     if (!unitInPx[unit]) unit = ''
-    svg.setAttribute('width', svgElement.scrollWidth / unitInPx[unit] + unit)
-    svg.setAttribute('height', svgElement.scrollHeight / unitInPx[unit] + unit)
+    svg.setAttribute('width', svg.viewBox.baseVal.width / unitInPx[unit] + unit)
+    svg.setAttribute('height', svg.viewBox.baseVal.height / unitInPx[unit] + unit)
     return new XMLSerializer().serializeToString(svg)
 }
 
@@ -163,8 +167,8 @@ export async function exportSVG(svgElement, { unit = 'mm' } = {}) {
     if (!(svgElement instanceof SVGElement)) return null
     let svg = normalizeSVG(svgElement)
     if (!unitInPx[unit]) unit = ''
-    svg.setAttribute('width', svgElement.scrollWidth / unitInPx[unit] + unit)
-    svg.setAttribute('height', svgElement.scrollHeight / unitInPx[unit] + unit)
+    svg.setAttribute('width', svg.viewBox.baseVal.width / unitInPx[unit] + unit)
+    svg.setAttribute('height', svg.viewBox.baseVal.height / unitInPx[unit] + unit)
     const cache = new Map()
     for (let el of svg.querySelectorAll('image')) {
         let href = el.getAttribute('href') ?? el.getAttribute('xlink:href')

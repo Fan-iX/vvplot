@@ -29,11 +29,11 @@ const data = [{ x: 1, y: 2 }, { x: 2, y: 3 }, { x: 3, y: 5 }]
 </head>
 <body>
     <div id="plot" style="display:flex">
-        <v-v-plot :data="data" :width="600" :height="400" legend-teleport="#legend">
+        <v-v-plot :data="data" :width="600" :height="400">
             <v-v-geom-point :x="d => d.Weight_in_lbs" :y="d => d.Miles_per_Gallon"
                 :color="d => d.Origin"></v-v-geom-point>
+            <v-v-legend></v-v-legend>
         </v-v-plot>
-        <div id="legend"></div>
     </div>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/vvplot@latest/dist/vvplot.global.js"></script>

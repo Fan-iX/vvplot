@@ -40,25 +40,20 @@ async function exportPNG(options) {
     import iris from './data/iris.json'
 </script>
 <template>
-    <div class="flex flex-row">
-        <VVPlot :data="iris" :width="600" :height="400" legend-teleport="#legend-1">
-            <VVGeomEllipse :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species" />
-            <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species" :shape="d => d.Species" />
-        </VVPlot>
-        <div id="legend-1"></div>
-    </div>
+    <VVPlot ref="plot" :data="iris" :width="600" :height="400">
+        <VVGeomEllipse :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species" />
+        <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species"
+            :shape="d => d.Species" />
+        <VVLegend position-y="bottom" />
+    </VVPlot>
 </template>` }}</pre-highlight>
             <p>Result:</p>
-            <div class="flex flex-row">
-                <VVPlot ref="plot" :data="iris" :width="600" :height="400" legend-teleport="#legend-1">
-                    <VVGeomEllipse :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species" />
-                    <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species"
-                        :shape="d => d.Species" />
-                </VVPlot>
-                <div>
-                    <div id="legend-1"></div>
-                </div>
-            </div>
+            <VVPlot ref="plot" :data="iris" :width="600" :height="400">
+                <VVGeomEllipse :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species" />
+                <VVGeomPoint :x="d => d.Petal_Width" :y="d => d.Sepal_Length" :color="d => d.Species"
+                    :shape="d => d.Species" />
+                <VVLegend position-y="bottom" />
+            </VVPlot>
             <p>
                 The plot can be exported as
                 <a href="javascript:void(0)" @click="exportSVG">SVG</a> or

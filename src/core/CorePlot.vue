@@ -1,6 +1,6 @@
 <script setup>
 defineOptions({ inheritAttrs: false })
-import { ref, computed, watch, inject, useTemplateRef, useId } from 'vue'
+import { ref, computed, watch, inject, useTemplateRef, useId, shallowReactive } from 'vue'
 import { GPlot, GAxis } from './plot.js'
 import { unique, oob_squish_any, oob_squish_infinite, plus, EnumElement, categorize } from '#src/js/utils.js'
 import vvbreak from '#src/js/break.js'
@@ -26,12 +26,11 @@ const {
     expandMult: Object, coordLevels: Object,
     levels: Object, scales: Object,
     axes: { type: Array, default: () => [] },
-    legends: Object,
+    legends: { type: Array, default: () => [] },
     theme: Object,
     render: String, clip: Boolean, dpi: Number,
     action: { type: Array, default: () => [] },
     selections: { type: Array, default: () => [] },
-    legendTeleport: null,
 })
 const emit = defineEmits([
     'click', 'singleclick', 'dblclick', 'contextmenu', 'pointerdown', 'pointerup', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'pointermove', 'wheel',
@@ -55,7 +54,7 @@ const transition = defineModel('transition')
 
 const svgRef = useTemplateRef('svg')
 const layers = useTemplateRef('layers')
-const legendRef = useTemplateRef('legend')
+const legendRef = shallowReactive(new Map())
 const width = ref(0), height = ref(0)
 
 useResizeObserver(svgRef, entries => {
@@ -153,7 +152,38 @@ const innerRect = reactiveComputed(() => {
     }
 })
 
-defineExpose({ panel, svg: svgRef, legend: legendRef })
+const legends = computed(() => props.legends.map(({
+    teleport, positionX: x, positionY: y, anchorX, anchorY, key, ...etc
+} = {}, i) => {
+    if (teleport) return { teleport, vBind: etc }
+
+    anchorX ??= { left: "left", right: "right" }[x] ?? "center"
+    anchorY ??= { bottom: "bottom", top: "top" }[y] ?? "center"
+    if (typeof x == "string") {
+        x = { left: "0%", center: "50%", right: "100%" }[x] ?? x
+        if (x.endsWith("%")) x = panel.width * x.slice(0, -1) / 100
+    }
+    if (typeof y == "string") {
+        y = { bottom: "0%", center: "50%", top: "100%" }[y] ?? y
+        if (y.endsWith("%")) y = panel.height * (1 - y.slice(0, -1) / 100)
+    } else {
+        y = panel.height - y
+    }
+
+    return {
+        key: key ?? i,
+        x: x || undefined, y: y || undefined,
+        vBind: { anchorX, anchorY, ...etc }
+    }
+}))
+
+defineExpose({
+    panel, svg: svgRef,
+    getLegendSvg(key) {
+        let legend = key == null ? legendRef.values().next().value : legendRef.get(key)
+        return legend.svg
+    }
+})
 
 const transformBind = computed(() => {
     let tslH = activeTransform.value.translateH + innerRect.left,
@@ -694,10 +724,6 @@ const axes = computed(() => {
         }
     })
 })
-const legend = computed(() => {
-    return props.legends?.[0]
-})
-
 const guideGroups = computed(() => {
     let entries = []
     for (let [scale, appearance] of gplot.value.scales) {
@@ -793,13 +819,21 @@ const guideGroups = computed(() => {
                 :transition="transition" :activeTransform="activeTransform" :theme="_selectionPreviewTheme" :flip />
             <slot name="overlay-panel" :mapping="mapping" :layout="innerRect" :activeTransform="activeTransform"></slot>
         </g>
+        <g :transform="`translate(${panel.left}, ${panel.top})`" v-if="legends.length">
+            <template v-for="(legend, i) in legends">
+                <foreignObject v-if="legend.teleport">
+                    <Teleport defer :to="legend.teleport">
+                        <CoreLegend :ref="(el) => legendRef.set(legend.key, el)" v-bind="legend.vBind"
+                            :guide-groups="guideGroups" />
+                    </Teleport>
+                </foreignObject>
+                <CoreLegend :ref="(el) => legendRef.set(legend.key, el)" v-bind="legend.vBind"
+                    :guide-groups="guideGroups" :x="legend.x" :y="legend.y" v-else />
+            </template>
+        </g>
         <slot></slot>
         <slot name="overlay-plot" :mapping="mapping" :layout="innerRect" :panel="panel"
-            :activeTransform="activeTransform"></slot>
-        <foreignObject v-if="props.legendTeleport">
-            <Teleport defer :to="props.legendTeleport">
-                <CoreLegend ref="legend" v-bind="legend" :guide-groups="guideGroups" />
-            </Teleport>
-        </foreignObject>
+            :activeTransform="activeTransform">
+        </slot>
     </svg>
 </template>
