@@ -332,28 +332,27 @@ function getPadding({ min: $min, max: $max } = {}, { min: mmin = 0, max: mmax = 
     }
 }
 
+function clientToOffset({ clientX, clientY }) {
+    let ctm = svgRef.value?.getScreenCTM?.()
+    if (!ctm) return { offsetX: clientX, offsetY: clientY }
+    let { x: offsetX, y: offsetY } = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
+    return { offsetX, offsetY }
+}
+
 function getCoord(event) {
-    let rect = svgRef.value.getBoundingClientRect()
-    let scaleX = rect.width / svgRef.value.clientWidth,
-        scaleY = rect.height / svgRef.value.clientHeight
-    let offsetX = event.clientX - rect.left, offsetY = event.clientY - rect.top
-    let l = offsetX / scaleX - (panel.left + innerRect.left),
-        t = offsetY / scaleY - (panel.top + innerRect.top),
-        r = (panel.left + innerRect.right) - offsetX / scaleX,
-        b = (panel.top + innerRect.bottom) - offsetY / scaleY
+    let { offsetX, offsetY } = clientToOffset(event)
+    let l = offsetX - (panel.left + innerRect.left),
+        t = offsetY - (panel.top + innerRect.top),
+        r = (panel.left + innerRect.right) - offsetX,
+        b = (panel.top + innerRect.bottom) - offsetY
     let { x, y } = pos2coord({ h: l, v: t })
     return { l, t, r, b, x, y }
 }
 
 const mapping = { coord2pos, pos2coord, getCoord }
 function isInPlot(event) {
-    let rect = svgRef.value.getBoundingClientRect()
-    let scaleX = rect.width / svgRef.value.clientWidth,
-        scaleY = rect.height / svgRef.value.clientHeight
-    return event.clientX - rect.left > panel.l * scaleX &&
-        rect.right - event.clientX > panel.r * scaleX &&
-        event.clientY - rect.top > panel.t * scaleY &&
-        rect.bottom - event.clientY > panel.b * scaleY
+    let { offsetX, offsetY } = clientToOffset(event)
+    return offsetX > panel.left && offsetX < panel.right && offsetY > panel.top && offsetY < panel.bottom
 }
 
 function dispatchPointerEvent(e) {
@@ -365,7 +364,7 @@ function dispatchPointerEvent(e) {
     return e
 }
 
-let moveTimer, movementX = 0, movementY = 0
+let moveTimer
 function svgPointerdown(e) {
     let evt = dispatchPointerEvent(e), coord = getCoord(e)
     emit('pointerdown', evt, coord)
@@ -476,9 +475,7 @@ function svgPointerdown(e) {
     }
     let act = props.action.find(a => a.action == "move" && ["buttons", "ctrlKey", "shiftKey", "altKey", "metaKey"].every(k => a[k] == e[k]))
     if (act) {
-        let rect = svgRef.value.getBoundingClientRect()
-        let scaleX = rect.width / svgRef.value.clientWidth,
-            scaleY = rect.height / svgRef.value.clientHeight
+        let { offsetX: h0, offsetY: v0 } = clientToOffset(e)
         e.target.setPointerCapture(e.pointerId)
         svg.style.userSelect = 'none'
         moveTimer = clearTimeout(moveTimer)
@@ -488,16 +485,15 @@ function svgPointerdown(e) {
         let boundary = coord2pos(act)
         e.target.onpointermove = (ev) => {
             let { x = false, y = false } = act
-            let [h, v] = flip ? [y, x] : [x, y]
-            if (h) {
-                movementX += ev.movementX
-                let dh = oob_squish_any(-movementX / scaleX, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
+            let { offsetX: h, offsetY: v } = clientToOffset(ev)
+            let movementH = h - h0, movementV = v - v0
+            if (flip ? y : x) {
+                let dh = oob_squish_any(-movementH, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
                 h1 = hmin0 + dh
                 h2 = hmax0 + dh
             }
-            if (v) {
-                movementY += ev.movementY
-                let dv = oob_squish_any(-movementY / scaleY, { min: boundary.vmin - vmin0, max: boundary.vmax - vmax0 })
+            if (flip ? x : y) {
+                let dv = oob_squish_any(-movementV, { min: boundary.vmin - vmin0, max: boundary.vmax - vmax0 })
                 v1 = vmin0 + dv
                 v2 = vmax0 + dv
             }
@@ -509,7 +505,6 @@ function svgPointerdown(e) {
             svg.style.userSelect = null
             moveTimer = setTimeout(() => {
                 applyTransform(act, ev)
-                movementX = movementY = 0
             }, 300)
         }, { once: true })
         return

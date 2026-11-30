@@ -142,6 +142,7 @@ function selPointerdown(e, dir) {
     e.preventDefault()
     e.target.setPointerCapture(e.pointerId)
     let { xreverse: $xreverse, yreverse: $yreverse, ...coord0 } = normalize(model.value)
+    let { l: h0, t: v0 } = mapping.getCoord?.(e) ?? {}
     let pos0 = mapping.coord2pos(coord0)
     let { h: coordL, v: coordT } = mapping.pos2coord({ h: pos0.hmin, v: pos0.vmin }),
         { h: coordR, v: coordB } = mapping.pos2coord({ h: pos0.hmax, v: pos0.vmax })
@@ -152,39 +153,38 @@ function selPointerdown(e, dir) {
         yboundary = { min: config.ymin, max: config.ymax },
         [mrh = 0, mry = 0] = flip ? [config.minRangeY, config.minRangeX] : [config.minRangeX, config.minRangeY]
     let boundary = mapping.coord2pos(config)
-    let movementX = 0, movementY = 0
     let xmin, xmax, ymin, ymax, xreverse = false, yreverse = false
     e.target.onpointermove = (ev) => {
         pointerMoved = true
-        movementX += ev.movementX
-        movementY += ev.movementY
+        let { l: h, t: v } = mapping.getCoord?.(ev) ?? {}
+        let movementH = (h - h0) || 0, movementV = (v - v0) || 0
         if (dir.includes('l') && dir.includes('r')) {
-            let dh = oob_squish_any(movementX, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
+            let dh = oob_squish_any(movementH, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
             let coord = mapping.pos2coord({ hmin: plus(hmin0, dh), hmax: plus(hmax0, dh) })
             coordL = coord.hmin
             coordR = coord.hmax
         } else if (dir.includes('l')) {
-            coordL = mapping.pos2coord({ h: hmin0 + movementX }).h
+            coordL = mapping.pos2coord({ h: hmin0 + movementH }).h
             coordL = oob_squish_any(coordL, coordL > coordR ? { min: plus(coordR, mrh) } : { max: plus(coordR, -mrh) })
-            xreverse = hmin0 + movementX > hmax0
+            xreverse = hmin0 + movementH > hmax0
         } else if (dir.includes('r')) {
-            coordR = mapping.pos2coord({ h: hmax0 + movementX }).h
+            coordR = mapping.pos2coord({ h: hmax0 + movementH }).h
             coordR = oob_squish_any(coordR, coordR > coordL ? { min: plus(coordL, mrh) } : { max: plus(coordL, -mrh) })
-            xreverse = hmax0 + movementX < hmin0
+            xreverse = hmax0 + movementH < hmin0
         }
         if (dir.includes('t') && dir.includes('b')) {
-            let dv = oob_squish_any(movementY, { min: boundary.vmin - vmin0, max: boundary.vmax - vmax0 })
+            let dv = oob_squish_any(movementV, { min: boundary.vmin - vmin0, max: boundary.vmax - vmax0 })
             let coord = mapping.pos2coord({ vmin: plus(vmin0, dv), vmax: plus(vmax0, dv) })
             coordT = coord.vmin
             coordB = coord.vmax
         } else if (dir.includes('t')) {
-            coordT = mapping.pos2coord({ v: vmin0 + movementY }).v
+            coordT = mapping.pos2coord({ v: vmin0 + movementV }).v
             coordT = oob_squish_any(coordT, coordT > coordB ? { min: plus(coordB, mry) } : { max: plus(coordB, -mry) })
-            yreverse = vmin0 + movementY > vmax0
+            yreverse = vmin0 + movementV > vmax0
         } else if (dir.includes('b')) {
-            coordB = mapping.pos2coord({ v: vmax0 + movementY }).v
+            coordB = mapping.pos2coord({ v: vmax0 + movementV }).v
             coordB = oob_squish_any(coordB, coordB > coordT ? { min: plus(coordT, mry) } : { max: plus(coordT, -mry) })
-            yreverse = vmax0 + movementY < vmin0
+            yreverse = vmax0 + movementV < vmin0
         }
         xmin = oob_squish_any(flip ? coordT : coordL, xboundary)
         xmax = oob_squish_any(flip ? coordB : coordR, xboundary)

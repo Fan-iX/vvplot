@@ -120,12 +120,17 @@ const tickTexts = computed(() => {
 })
 
 const iRef = useTemplateRef("i")
+function clientToOffset({ clientX, clientY }) {
+    let ctm = iRef.value?.getScreenCTM?.()
+    if (!ctm) return { offsetX: clientX, offsetY: clientY }
+    let { x: offsetX, y: offsetY } = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
+    return { offsetX, offsetY }
+}
+
 function getPosition(event) {
-    let rect = iRef.value.getBoundingClientRect()
-    let scaleX = rect.width / iRef.value.getBBox().width
-    let offsetX = event.clientX - rect.left
-    let l = offsetX / scaleX - layout.left,
-        r = layout.left + layout.width - offsetX / scaleX
+    let { offsetX: h } = clientToOffset(event)
+    let l = h - layout.left,
+        r = layout.left + layout.width - h
     let result = { l, r }
     let { x, y } = mapping.pos2coord({ h: l })
     if (x) result.x = x
@@ -137,7 +142,7 @@ const emit = defineEmits([
     'move', 'zoom', 'rescale', 'nudge', 'rangechange',
     'update:transition'
 ])
-let moveTimer, movementX = 0
+let moveTimer
 function axisMovePointerdown(e) {
     let position = getPosition(e)
     emit('pointerdown', e, position)
@@ -157,13 +162,13 @@ function axisMovePointerdown(e) {
     moveTimer = clearTimeout(moveTimer)
     let hmin0 = 0, hmax0 = layout.width
     let boundary = mapping.coord2pos(act)
-    let rect = iRef.value.getBoundingClientRect()
-    let scaleX = rect.width / iRef.value.getBBox().width
+    let { offsetX: h0 } = clientToOffset(e)
     e.target.setPointerCapture(e.pointerId)
     e.target.onpointermove = (ev) => {
-        movementX += ev.movementX
+        let { offsetX: h } = clientToOffset(ev)
+        let movementH = h - h0
         if (!pointerMoved) return
-        let dh = oob_squish_any(-movementX / scaleX, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
+        let dh = oob_squish_any(-movementH, { min: boundary.hmin - hmin0, max: boundary.hmax - hmax0 })
         let { xmin, xmax, ymin, ymax } = mapping.pos2coord({ hmin: hmin0 + dh, hmax: hmax0 + dh })
         rangeStore.updatePreview({ xmin, xmax, ymin, ymax })
     }
@@ -173,7 +178,6 @@ function axisMovePointerdown(e) {
         if (!pointerMoved) return
         moveTimer = setTimeout(() => {
             applyTransform(act, ev)
-            movementX = 0
         }, 300)
     }, { once: true })
 }
@@ -190,14 +194,13 @@ function axisRescaleLeftPointerdown(e) {
         min: mapping.coord2pos(act).hmin,
         max: mapping.coord2pos({ hmin: coord0.hmax - mrh, hmax: coord0.hmin + mrh }).hmin,
     }
-    let rect = iRef.value.getBoundingClientRect()
-    let scaleX = rect.width / iRef.value.getBBox().width
-    let movementX = 0
+    let { offsetX: h0 } = clientToOffset(e)
     e.target.setPointerCapture(e.pointerId)
     e.target.onpointermove = (ev) => {
-        movementX += ev.movementX
+        let { offsetX: h } = clientToOffset(ev)
+        let movementH = h - h0
         let { xmin, xmax, ymin, ymax } = mapping.pos2coord({
-            hmin: oob_squish_any(hmax - (hmax - hmin) * position.r / Math.max(position.r - movementX / scaleX, 1), boundary),
+            hmin: oob_squish_any(hmax - (hmax - hmin) * position.r / Math.max(position.r - movementH, 1), boundary),
             hmax,
         })
         rangeStore.updatePreview({ xmin, xmax, ymin, ymax })
@@ -220,15 +223,14 @@ function axisRescaleRightPointerdown(e) {
         min: mapping.coord2pos({ hmin: coord0.hmax - mrh, hmax: coord0.hmin + mrh }).hmax,
         max: mapping.coord2pos(act).hmax,
     }
-    let rect = iRef.value.getBoundingClientRect()
-    let scaleX = rect.width / iRef.value.getBBox().width
-    let movementX = 0
+    let { offsetX: h0 } = clientToOffset(e)
     e.target.setPointerCapture(e.pointerId)
     e.target.onpointermove = (ev) => {
-        movementX += ev.movementX
+        let { offsetX: h } = clientToOffset(ev)
+        let movementH = h - h0
         let { xmin, xmax, ymin, ymax } = mapping.pos2coord({
             hmin,
-            hmax: oob_squish_any(hmin + (hmax - hmin) * position.l / Math.max(position.l + movementX, 1), boundary),
+            hmax: oob_squish_any(hmin + (hmax - hmin) * position.l / Math.max(position.l + movementH, 1), boundary),
         })
         rangeStore.updatePreview({ xmin, xmax, ymin, ymax })
     }
