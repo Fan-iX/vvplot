@@ -1,6 +1,6 @@
 {
   "name": "vvplot",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "license": "MIT",
   "files": [
     "dist"
@@ -41,7 +41,7 @@
     "./style.css": "./dist/vvplot.css"
   },
   "homepage": "https://fan-ix.github.io/vvplot/",
-  "repository": "https://github.com/Fan-iX/vvplot/",
+  "repository": "git+https://github.com/Fan-iX/vvplot/",
   "publishConfig": {
     "access": "public"
   },

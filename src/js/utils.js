@@ -1,3 +1,5 @@
+export { serializeSVG, exportSVG } from '#src/core/utils.js'
+
 class AsisString extends String {
     static #cache = new Map()
     constructor(str) {
