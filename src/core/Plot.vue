@@ -29,14 +29,14 @@ const {
     expandAdd: $expandAdd, expandMult: $expandMult, extend: $extend,
     levels: $levels, range: $range, minRange: $minRange, rangePreview: $rangePreview,
     axes: $axes, theme: $theme, action: $action, reverse: $reverse,
-    render, flip, clip, resize, dpi,
+    render, flip, clip, resize, dpi, overflow,
 } = defineProps({
     data: Array, scales: Object, aes: Object,
     expandAdd: Object, expandMult: Object, extend: Object,
     levels: Object, range: Object, minRange: Object, rangePreview: Object,
     axes: [Object, Array], theme: [Object, Array], action: [Object, Array], reverse: Object,
     render: String, flip: Boolean, clip: { type: Boolean, default: true }, resize: null,
-    dpi: Number,
+    dpi: Number, overflow: { type: String, default: "hidden" }
 })
 const selectionPreview = defineModel('selectionPreview', { default: () => ({}) })
 const selectionPreviewTheme = defineModel('selectionPreviewTheme', { default: () => ({}) })
@@ -120,7 +120,7 @@ const vdom_svg = computed(() => vdom.value.filter(v => isSVGTag(v.type)))
 const vdom_etc = computed(() => vdom.value.filter(v => !isSVGTag(v.type)))
 
 const vBind = computed(() => {
-    let plot = {}
+    let plot = { overflow }
     let wrapper = {}
     for (let key in $attrs) {
         if (key.startsWith('on')) {
@@ -573,7 +573,7 @@ const panelStyle = computed(() => {
 })
 
 const wrapperStyle = computed(() => {
-    let style = { position: 'relative', overflow: 'hidden', boxSizing: 'border-box' }
+    let style = { position: 'relative', overflow, boxSizing: 'border-box' }
     if (resize === "both" || resize === true || resize === "") {
         Object.assign(style, { resize: "both" })
     } else if (resize === "horizontal" || resize === "x" && !flip || resize === "y" && flip) {

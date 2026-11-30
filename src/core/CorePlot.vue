@@ -1,5 +1,4 @@
 <script setup>
-defineOptions({ inheritAttrs: false })
 import { ref, computed, watch, inject, useTemplateRef, useId, shallowReactive } from 'vue'
 import { GPlot, GAxis } from './plot.js'
 import { unique, oob_squish_any, oob_squish_infinite, plus, EnumElement, categorize } from '#src/js/utils.js'
@@ -777,7 +776,7 @@ const guideGroups = computed(() => {
 
 </script>
 <template>
-    <svg ref="svg" width="100%" height="100%" v-on="svgVOn" v-bind="$attrs" style="touch-action: none;">
+    <svg ref="svg" width="100%" height="100%" v-on="svgVOn" style="touch-action: none;">
         <defs>
             <clipPath :id="`${vid}-plot-clip`">
                 <rect x="0" y="0" :width="panel.width" :height="panel.height" />
